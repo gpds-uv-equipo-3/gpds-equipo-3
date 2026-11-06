@@ -8,7 +8,7 @@
 | Miguel | Pendiente | Desarrollo |
 | Brian | Pendiente | Desarrollo |
 | Bryan | Pendiente | Desarrollo |
-| Víctor | Pendiente | Desarrollo |
+| Arturo | Pendiente | Desarrollo |
 
 ## Problemática
 
