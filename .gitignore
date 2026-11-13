@@ -1,0 +1,14 @@
+# Credenciales y archivos privados
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Configuración de base de datos
+
+
+# Archivos temporales
+*.log
+*.bak
+*.save
