@@ -22,9 +22,7 @@
 ## 2. Descripción del proyecto
 
 **CATTOR** es un sistema web enfocado en la venta de boletos para viajes turísticos a diferentes destinos del mundo.
-
 El proyecto busca mejorar y ampliar un sistema previamente desarrollado, incorporando nuevas funcionalidades y corrigiendo aspectos que dificultan su utilización.
-
 ## 3. Problemática
 
 Actualmente, los clientes interesados en adquirir boletos para los viajes disponibles de CATTOR realizan el proceso de compra mediante WhatsApp. Esto provoca que el procedimiento dependa de la comunicación directa con el personal y que no exista un proceso de compra completamente automatizado.
