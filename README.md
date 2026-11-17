@@ -65,7 +65,7 @@ Las tecnologías identificadas para el desarrollo y mantenimiento del sistema so
 
 Este repositorio contiene la documentación y los cambios realizados durante el desarrollo del proyecto CATTOR.
 
-**Repositorio:** https://github.com/MaxGarcia-code/gpds-equipo-3
+[**Repositorio:** https://github.com/gpds-uv-equipo-3/gpds-equipo-3
 
 ## 8. Definición de Terminado (Definition of Done)
 
