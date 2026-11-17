@@ -25,7 +25,7 @@
 
 El proyecto busca mejorar y ampliar un sistema previamente desarrollado, incorporando nuevas funcionalidades y corrigiendo aspectos que dificultan su utilización.
 
-## 3. Problemática
+3. **Pruebas:** Cada funcionalidad debe contar con pruebas que permitan verificar sus criterios de aceptación. Las pruebas automatizadas deben ejecutarse correctamente y no presentar errores. Los resultados deben poder consultarse en GitHub Actions.
 
 Actualmente, los clientes interesados en adquirir boletos para los viajes disponibles de CATTOR realizan el proceso de compra mediante WhatsApp. Esto provoca que el procedimiento dependa de la comunicación directa con el personal y que no exista un proceso de compra completamente automatizado.
 
@@ -65,7 +65,7 @@ Las tecnologías identificadas para el desarrollo y mantenimiento del sistema so
 
 Este repositorio contiene la documentación y los cambios realizados durante el desarrollo del proyecto CATTOR.
 
-[**Repositorio:** https://github.com/gpds-uv-equipo-3/gpds-equipo-3
+**Repositorio:** [gpds-uv-equipo-3/gpds-equipo-3](https://github.com/gpds-uv-equipo-3/gpds-equipo-3)
 
 ## 8. Definición de Terminado (Definition of Done)
 
