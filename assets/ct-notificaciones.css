@@ -1,0 +1,3 @@
+.ct-notif-link {position:relative;display:inline-block;}
+.ct-notif-count:not([hidden]) {position:absolute;top:-9px;right:-13px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#d62839;color:#fff;font:700 12px/20px Arial,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;z-index:5;}
+.ct-notif-count[hidden] {display:none!important;}

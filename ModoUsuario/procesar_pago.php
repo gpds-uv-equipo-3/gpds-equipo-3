@@ -21,7 +21,7 @@ if (!isset($_GET['idReserva']) || empty($_GET['idReserva'])) {
 $idReserva = intval($_GET['idReserva']);
 
 // 2. VERIFICAR QUE LA RESERVA EXISTA, SEA DEL USUARIO Y ESTÉ VERIFICADA
-$sql = "SELECT R.idReserva, R.numeroPersonas, V.pais, V.ruta, V.precioBoleto 
+$sql = "SELECT R.idReserva, R.numeroPersonas, V.pais, V.ruta, V.precioBoleto, R.totalConfirmado 
         FROM ReservaBoleto R
         INNER JOIN ViajeDetalles V ON R.idViaje = V.idViaje
         WHERE R.idReserva = ? AND R.idUsuario = ? AND R.statusVerificado = 1";
@@ -37,7 +37,7 @@ if ($resultado->num_rows === 0) {
 }
 
 $reserva = $resultado->fetch_assoc();
-$monto_total = $reserva['precioBoleto'] * $reserva['numeroPersonas'];
+$monto_total = $reserva['totalConfirmado'] !== null ? (float)$reserva['totalConfirmado'] : $reserva['precioBoleto'] * $reserva['numeroPersonas'];
 
 // 3. PROCESAR LA SIMULACIÓN DE PAGO (POST)
 $pago_exitoso = false;

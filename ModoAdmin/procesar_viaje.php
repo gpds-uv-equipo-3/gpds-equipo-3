@@ -72,6 +72,26 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit();
     }
 
+    // Validar país y ciudades; impedir IDs ajenos al país seleccionado.
+    $ciudadesIds = array_values(array_unique(array_filter(
+        array_map('intval', $_POST['ciudades'] ?? []), fn($id) => $id > 0
+    )));
+    if (!$ciudadesIds) {
+        header("Location: PanelAdmin.php?status=error_ciudades");
+        exit();
+    }
+    $marcas = implode(',', array_fill(0, count($ciudadesIds), '?'));
+    $stmtValidar = $conn->prepare("SELECT COUNT(*) AS total FROM Ciudades WHERE pais = ? AND idCiudad IN ($marcas)");
+    $tipos = 's' . str_repeat('i', count($ciudadesIds));
+    $stmtValidar->bind_param($tipos, $pais, ...$ciudadesIds);
+    $stmtValidar->execute();
+    $totalValido = (int)$stmtValidar->get_result()->fetch_assoc()['total'];
+    $stmtValidar->close();
+    if ($totalValido !== count($ciudadesIds)) {
+        header("Location: PanelAdmin.php?status=error_ciudades");
+        exit();
+    }
+
     // ========================================================
     // VALIDACIÓN DE FORMATO DE IMAGEN ANTES DE REGISTRAR
     // ========================================================
@@ -89,6 +109,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // ========================================================
     // EVALUACIÓN DE ACCIÓN: CREAR NUEVO VS ACTUALIZAR EXISTENTE
     // ========================================================
+    $conn->begin_transaction();
+    try {
     if ($form_accion === 'crear') {
         
         $nombre_imagen_final = "default.jpg";
@@ -99,8 +121,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $stmt->bind_param("ssiissssdiiiss", $pais, $ruta, $dias, $noches, $lugaresVisitar, $queIncluye, $queNoIncluye, $itinerario, $precioBoleto, $mesSalida, $anioSalida, $estado, $fechaSalida, $nombre_imagen_final);
             if ($stmt->execute()) {
                 $idViaje = $conn->insert_id; // Guardamos el ID recién creado
-                procesarImagen($idViaje, $conn);
+                guardarCiudades($idViaje, $ciudadesIds, $conn);
                 procesarPuntos($idViaje, $conn);
+                $conn->commit();
+                procesarImagen($idViaje, $conn);
                 header("Location: PanelAdmin.php?status=viaje_creado");
                 exit();
             }
@@ -115,20 +139,42 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if ($stmt = $conn->prepare($sql)) {
             $stmt->bind_param("ssiissssdiiisi", $pais, $ruta, $dias, $noches, $lugaresVisitar, $queIncluye, $queNoIncluye, $itinerario, $precioBoleto, $mesSalida, $anioSalida, $estado, $fechaSalida, $idViaje);
             if ($stmt->execute()) {
+                guardarCiudades($idViaje, $ciudadesIds, $conn);
+                procesarPuntos($idViaje, $conn);
+                $conn->commit();
                 // Procesar imagen de reemplazo opcional
                 if (isset($_FILES['imagen_viaje']) && $_FILES['imagen_viaje']['error'] === UPLOAD_ERR_OK) {
                     procesarImagen($idViaje, $conn);
                 }
-                procesarPuntos($idViaje, $conn);
                 header("Location: PanelAdmin.php?status=viaje_creado");
                 exit();
             }
         }
     }
     
+    $conn->rollback();
     header("Location: PanelAdmin.php?status=error_db");
+    } catch (Throwable $e) {
+        $conn->rollback();
+        error_log('CatTour guardar viaje/ciudades: ' . $e->getMessage());
+        header("Location: PanelAdmin.php?status=error_db");
+    }
 } else {
     header("Location: PanelAdmin.php");
+}
+
+// Reemplazar relaciones al editar. La operación se ejecuta en la transacción del viaje.
+function guardarCiudades($idViaje, $ciudadesIds, $conn) {
+    $stmtBorrar = $conn->prepare("DELETE FROM ViajeCiudades WHERE idViaje = ?");
+    $stmtBorrar->bind_param("i", $idViaje);
+    $stmtBorrar->execute();
+    $stmtBorrar->close();
+    $stmtInsertar = $conn->prepare("INSERT INTO ViajeCiudades (idViaje, idCiudad) VALUES (?, ?)");
+    foreach ($ciudadesIds as $idCiudad) {
+        $stmtInsertar->bind_param("ii", $idViaje, $idCiudad);
+        $stmtInsertar->execute();
+    }
+    $stmtInsertar->close();
 }
 
 // ========================================================
@@ -166,22 +212,76 @@ function procesarImagen($id, $conn) {
 }
 
 function procesarPuntos($id, $conn) {
-    if (isset($_POST['nombrePunto']) && is_array($_POST['nombrePunto'])) {
-        $sql_puntos = "INSERT INTO PuntosRecoleccion (idViaje, nombrePunto, fechaCita, horaCita) VALUES (?, ?, ?, ?)";
-        if ($stmt_puntos = $conn->prepare($sql_puntos)) {
-            foreach ($_POST['nombrePunto'] as $index => $nombrePunto) {
-                $nombrePuntoLimpio = trim($nombrePunto);
-                if (empty($nombrePuntoLimpio)) continue;
-
-                $fechaCita = $_POST['fechaCita'][$index];
-                $horaCita = $_POST['horaCita'][$index];
-
-                $stmt_puntos->bind_param("isss", $id, $nombrePuntoLimpio, $fechaCita, $horaCita);
-                $stmt_puntos->execute();
-            }
-            $stmt_puntos->close();
+    // Administrar puntos del viaje: actualizar, ocultar o eliminar sin perder reservas históricas.
+    foreach (($_POST['puntoExistenteId'] ?? []) as $i => $idPuntoRaw) {
+        $punto = (int)$idPuntoRaw;
+        $accion = (string)($_POST['existenteAccion'][$i] ?? 'mantener');
+        if (!in_array($accion, ['mantener', 'desactivar', 'eliminar'], true)) {
+            throw new RuntimeException('Acción de punto no válida.');
         }
+        $stmtActual = $conn->prepare('SELECT nombrePunto FROM PuntosRecoleccion WHERE idPunto=? AND idViaje=?');
+        $stmtActual->bind_param('ii', $punto, $id);
+        $stmtActual->execute();
+        $anterior = $stmtActual->get_result()->fetch_assoc();
+        $stmtActual->close();
+        if (!$anterior) throw new RuntimeException('Punto de encuentro inexistente.');
+        if ($accion === 'eliminar') {
+            // El modelo actual guarda el nombre del punto en la reserva, no su ID.
+            // No eliminar cuando alguna reserva del viaje conserva este nombre.
+            $stmtRef = $conn->prepare('SELECT COUNT(*) AS total FROM ReservaBoleto WHERE idViaje=? AND puntoRecoleccion=?');
+            $stmtRef->bind_param('is', $id, $anterior['nombrePunto']);
+            $stmtRef->execute();
+            $total = (int)$stmtRef->get_result()->fetch_assoc()['total'];
+            $stmtRef->close();
+            if ($total > 0) throw new RuntimeException('No se puede eliminar un punto con reservas; desactívalo.');
+            $stmtDelete = $conn->prepare('DELETE FROM PuntosRecoleccion WHERE idPunto=? AND idViaje=?');
+            $stmtDelete->bind_param('ii', $punto, $id);
+            $stmtDelete->execute(); $stmtDelete->close();
+            continue;
+        }
+        $nombre = trim((string)($_POST['existenteNombre'][$i] ?? ''));
+        $fecha = trim((string)($_POST['existenteFecha'][$i] ?? ''));
+        $hora = trim((string)($_POST['existenteHora'][$i] ?? ''));
+        $latRaw = trim((string)($_POST['existenteLat'][$i] ?? ''));
+        $lngRaw = trim((string)($_POST['existenteLng'][$i] ?? ''));
+        if ($nombre === '' || $fecha === '' || $hora === '') throw new RuntimeException('Faltan datos de un punto existente.');
+        if (($latRaw === '') !== ($lngRaw === '')) throw new RuntimeException('Completa las dos coordenadas o deja ambas vacías.');
+        if ($latRaw !== '' && (!is_numeric($latRaw) || !is_numeric($lngRaw) || (float)$latRaw < -90 || (float)$latRaw > 90 || (float)$lngRaw < -180 || (float)$lngRaw > 180)) {
+            throw new RuntimeException('Coordenadas inválidas. Latitud -90 a 90; longitud -180 a 180.');
+        }
+        $lat = $latRaw === '' ? null : (float)$latRaw;
+        $lng = $lngRaw === '' ? null : (float)$lngRaw;
+        $activo = $accion === 'mantener' ? 1 : 0;
+        // Conservar nombre original cuando ya existe una reserva que lo referencia.
+        if ($nombre !== $anterior['nombrePunto']) {
+            $stmtRef = $conn->prepare('SELECT COUNT(*) AS total FROM ReservaBoleto WHERE idViaje=? AND puntoRecoleccion=?');
+            $stmtRef->bind_param('is', $id, $anterior['nombrePunto']);
+            $stmtRef->execute();
+            $referencias = (int)$stmtRef->get_result()->fetch_assoc()['total'];
+            $stmtRef->close();
+            if ($referencias > 0) throw new RuntimeException('No renombres un punto ya usado por reservas; puedes desactivarlo.');
+        }
+        $stmt = $conn->prepare('UPDATE PuntosRecoleccion SET nombrePunto=?,fechaCita=?,horaCita=?,latitud=?,longitud=?,activo=? WHERE idPunto=? AND idViaje=?');
+        $stmt->bind_param('sssddiii', $nombre,$fecha,$hora,$lat,$lng,$activo,$punto,$id);
+        $stmt->execute(); $stmt->close();
     }
+    if (!isset($_POST['nombrePunto']) || !is_array($_POST['nombrePunto'])) return;
+    $stmt = $conn->prepare('INSERT INTO PuntosRecoleccion (idViaje,nombrePunto,fechaCita,horaCita,latitud,longitud) VALUES (?,?,?,?,?,?)');
+    foreach ($_POST['nombrePunto'] as $i => $nombre) {
+        $nombre = trim((string)$nombre);
+        if ($nombre === '') continue;
+        $fecha = (string)($_POST['fechaCita'][$i] ?? '');
+        $hora = (string)($_POST['horaCita'][$i] ?? '');
+        $latRaw = trim((string)($_POST['latitud'][$i] ?? ''));
+        $lngRaw = trim((string)($_POST['longitud'][$i] ?? ''));
+        if ($fecha === '' || $hora === '' || !is_numeric($latRaw) || !is_numeric($lngRaw) || (float)$latRaw < -90 || (float)$latRaw > 90 || (float)$lngRaw < -180 || (float)$lngRaw > 180) {
+            throw new RuntimeException('Completa la fecha, hora y coordenadas válidas del punto: ' . $nombre);
+        }
+        $lat=(float)$latRaw; $lng=(float)$lngRaw;
+        $stmt->bind_param('isssdd', $id, $nombre, $fecha, $hora, $lat, $lng);
+        $stmt->execute();
+    }
+    $stmt->close();
 }
 
 $conn->close();

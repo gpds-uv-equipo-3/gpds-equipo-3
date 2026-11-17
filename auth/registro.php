@@ -10,9 +10,24 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $usuario  = trim($conn->real_escape_string($_POST['usuario']));
     $nombre   = trim($conn->real_escape_string($_POST['nombre']));
     $correo   = trim($conn->real_escape_string($_POST['correo']));
-    $password = $_POST['password'];
+    $password = (string)($_POST['password'] ?? '');
+    $password_confirmar = (string)($_POST['password_confirmar'] ?? '');
     $numero   = trim($conn->real_escape_string($_POST['numero']));
 
+    // Verificación OBLIGATORIA en servidor (no confiar solo en JavaScript).
+    $fallos = [];
+    if (mb_strlen($password, 'UTF-8') < 8) $fallos[] = 'al menos 8 caracteres';
+    if (strlen($password) > 72) $fallos[] = 'máximo 72 bytes (límite de bcrypt)';
+    if (!preg_match('/[A-Z]/', $password)) $fallos[] = 'una letra mayúscula';
+    if (!preg_match('/[a-z]/', $password)) $fallos[] = 'una letra minúscula';
+    if (!preg_match('/[0-9]/', $password)) $fallos[] = 'un número';
+    if (!preg_match('/[^A-Za-z0-9\s]/u', $password)) $fallos[] = 'un símbolo';
+    if (empty($password)) $fallos[] = 'una contraseña';
+    if ($password !== $password_confirmar) $fallos[] = 'que las contraseñas coincidan';
+    if ($fallos) {
+        $error = 'Contraseña inválida: se requiere ' . implode(', ', array_unique($fallos)) . '.';
+    }
+    if ($error === '') {
     // 1. VALIDACIÓN: Verificar si el usuario o el correo ya existen en la base de datos
     $sql_verificar = "SELECT usuario, correo FROM UsuarioCliente WHERE usuario = ? OR correo = ?";
     $stmt_verificar = $conn->prepare($sql_verificar);
@@ -51,6 +66,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $error = "Error interno del servidor. Inténtalo más tarde.";
         }
     }
+    } // Fin de validación de contraseña
 }
 ?>
 
@@ -146,7 +162,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <h2>Crear Cuenta</h2>
 
     <?php if (!empty($error)): ?>
-        <div class="error-msg">⚠️ <?php echo $error; ?></div>
+        <div class="error-msg">⚠️ <?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
     <?php endif; ?>
 
     <?php if (!empty($exito)): ?>
@@ -158,7 +174,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <input type="text" name="usuario" placeholder="Nombre de usuario" required>
         <input type="email" name="correo" placeholder="Correo electrónico" required>
         <input type="tel" name="numero" placeholder="Teléfono celular" required>
-        <input type="password" name="password" placeholder="Contraseña de acceso" required>
+        <input type="password" name="password" id="ct-password" placeholder="Contraseña de acceso" autocomplete="new-password" required minlength="8" maxlength="72">
+        <input type="password" name="password_confirmar" id="ct-confirmar" placeholder="Confirmar contraseña" autocomplete="new-password" required minlength="8" maxlength="72">
+        <div id="ct-password-requisitos" role="status" aria-live="polite" style="text-align:left;font-size:13px;color:#604877;margin-bottom:12px;line-height:1.5">
+            La contraseña debe tener al menos 8 caracteres, mayúscula, minúscula, número y símbolo. Ambos campos deben coincidir.
+        </div>
         <button type="submit">REGISTRARME</button>
     </form>
 
@@ -167,5 +187,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     </div>
 </div>
 
+<script>
+    (() => {
+      const p = document.getElementById('ct-password');
+      const c = document.getElementById('ct-confirmar');
+      const aviso = document.getElementById('ct-password-requisitos');
+      function validar() {
+        const v = p.value;
+        const reglas = [v.length >= 8, /[A-Z]/.test(v), /[a-z]/.test(v), /[0-9]/.test(v), /[^A-Za-z0-9\s]/u.test(v), new TextEncoder().encode(v).length <= 72, c.value === v && !!v];
+        const nombres = ['8 caracteres', 'mayúscula', 'minúscula', 'número', 'símbolo', 'máximo 72 bytes', 'contraseñas iguales'];
+        aviso.textContent = reglas.map((ok, i) => (ok ? '✓ ' : '✗ ') + nombres[i]).join(' · ');
+        aviso.style.color = reglas.every(Boolean) ? '#167b38' : '#684b87';
+        c.setCustomValidity(c.value && c.value !== v ? 'Las contraseñas no coinciden' : '');
+      }
+      p.addEventListener('input', validar); c.addEventListener('input', validar); validar();
+    })();
+    </script>
 </body>
 </html>
