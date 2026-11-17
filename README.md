@@ -66,3 +66,18 @@ Las tecnologías identificadas para el desarrollo y mantenimiento del sistema so
 Este repositorio contiene la documentación y los cambios realizados durante el desarrollo del proyecto CATTOR.
 
 **Repositorio:** https://github.com/MaxGarcia-code/gpds-equipo-3
+
+## 8. Definición de Terminado (Definition of Done)
+
+Una historia de usuario o funcionalidad se considerará terminada cuando cumpla con las siguientes condiciones:
+
+1. **Criterios de aceptación:** La funcionalidad cumple todos los criterios de aceptación definidos en su historia de usuario en Jira.
+2. **Implementación:** El código está implementado y funciona de acuerdo con los requisitos establecidos.
+3. **Pruebas:** Se realizaron las pruebas correspondientes para comprobar el funcionamiento de la funcionalidad. Las pruebas automatizadas disponibles deben ejecutarse satisfactoriamente.
+4. **Revisión de código:** Los cambios fueron enviados mediante un Pull Request y revisados por al menos otro integrante del equipo.
+5. **Corrección de observaciones:** Los comentarios y observaciones realizados durante la revisión fueron atendidos antes de fusionar los cambios.
+6. **Integración:** El Pull Request fue aprobado y fusionado correctamente en la rama `main`.
+7. **Seguridad:** No se incluyen contraseñas, credenciales, archivos `.env` ni información sensible en el repositorio.
+8. **Verificación final:** Se comprobó que la integración no afectara el funcionamiento de las funcionalidades existentes.
+
+Una historia podrá cambiarse a estado **Done** en Jira únicamente cuando haya cumplido las condiciones aplicables de esta definición.
