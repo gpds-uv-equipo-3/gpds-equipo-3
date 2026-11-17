@@ -21,6 +21,15 @@ $valores = [
     'queIncluye' => '', 'queNoIncluye' => '', 'itinerario' => '', 'imagen_url' => 'default.jpg'
 ];
 
+// Países y ciudades: catálogo leído desde MariaDB, no una lista fija en JavaScript.
+$paises_catalogo = [];
+$ciudades_catalogo = [];
+$ciudades_seleccionadas = [];
+$resPaises = $conn->query("SELECT pais FROM Paises ORDER BY pais");
+while ($fila = $resPaises->fetch_assoc()) $paises_catalogo[] = $fila['pais'];
+$resCiudades = $conn->query("SELECT idCiudad, pais, nombre FROM Ciudades ORDER BY pais, nombre");
+while ($fila = $resCiudades->fetch_assoc()) $ciudades_catalogo[] = $fila;
+
 $puntos_existentes = [];
 
 // Si la acción es editar, jalamos los datos actuales de MariaDB para precargar el formulario
@@ -43,6 +52,13 @@ if ($accion === 'editar' && $id_editar > 0) {
         $puntos_existentes[] = $p;
     }
     $stmt_p->close();
+
+    $stmt_c = $conn->prepare("SELECT idCiudad FROM ViajeCiudades WHERE idViaje = ?");
+    $stmt_c->bind_param("i", $id_editar);
+    $stmt_c->execute();
+    $res_c = $stmt_c->get_result();
+    while ($fila = $res_c->fetch_assoc()) $ciudades_seleccionadas[] = (int)$fila['idCiudad'];
+    $stmt_c->close();
 }
 ?>
 
@@ -136,6 +152,8 @@ if ($accion === 'editar' && $id_editar > 0) {
         <div style="position: fixed; top: 20px; right: 20px; background: #dc3545; color: white; padding: 15px 25px; border-radius: 8px; font-weight: bold; z-index: 9999;">
             ❌ Error: La fecha de salida debe ser igual o mayor al año actual.
         </div>
+    <?php elseif ($_GET['status'] === 'error_ciudades'): ?>
+        <div style="position:fixed;top:20px;right:20px;background:#dc3545;color:white;padding:15px 25px;z-index:9999;border-radius:8px;">Selecciona al menos una ciudad válida para el país.</div>
     <?php elseif ($_GET['status'] === 'error_imagen'): ?>
         <div style="position: fixed; top: 20px; right: 20px; background: #dc3545; color: white; padding: 15px 25px; border-radius: 8px; font-weight: bold; z-index: 9999;">
             ❌ Error: No se logró procesar el viaje. El archivo subido es diferente al solicitado (.jpg, .jpeg, .png, .webp).
@@ -149,6 +167,7 @@ if ($accion === 'editar' && $id_editar > 0) {
        <small style="color: #a8ffb2;">Rol: <?php echo htmlspecialchars($_SESSION['empleado_rol']); ?></small>
     </p>
     <a href="PanelAdmin.php" style="background: rgba(255,255,255,0.25);">Inicio</a>
+    <a href="administrar_ofertas.php">🎟️ Administrar ofertas</a>
     <a href="../index.php" target="_blank">Ver Sitio Cliente</a>
     <a href="../auth/logoutEmploy.php" style="background: var(--rojo-danger); margin-top: 50px;">Cerrar Sesión</a>
 </div>
@@ -241,8 +260,21 @@ if ($accion === 'editar' && $id_editar > 0) {
                         </div>
                         
                         <div>
-                            <label>País Destino:</label>
-                            <input type="text" name="pais" value="<?php echo htmlspecialchars($valores['pais']); ?>" required>
+                            <label for="pais-destino">País destino:</label>
+                            <select name="pais" id="pais-destino" required>
+                                <option value="">Selecciona un país</option>
+                                <?php foreach ($paises_catalogo as $pais_opcion): ?>
+                                    <option value="<?php echo htmlspecialchars($pais_opcion, ENT_QUOTES, 'UTF-8'); ?>"
+                                        <?php echo $valores['pais'] === $pais_opcion ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($pais_opcion === 'Mexico' ? 'México' : $pais_opcion); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="form-group-full">
+                            <label>Ciudades que se visitarán (selecciona una o varias):</label>
+                            <div id="lista-ciudades" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;background:#f8f9fa;border:1px solid #ddd;border-radius:8px;padding:14px;"></div>
+                            <p id="aviso-ciudades" style="color:#666;font-size:13px;">Selecciona primero un país.</p>
                         </div>
                         <div>
                             <label>Ruta Completa:</label>
@@ -306,16 +338,42 @@ if ($accion === 'editar' && $id_editar > 0) {
 
                         <div class="form-group-full" style="background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #e3e6f0; margin-top: 15px;">
                             <h4 style="margin-top: 0; color: var(--morado); font-size: 16px;">📍 Puntos de Recolección del Tour</h4>
-                            <p style="color: #666; font-size: 13px; margin-bottom: 15px;">Añade los lugares, fechas y horas donde el transporte pasará por los pasajeros.</p>
-                            
+                            <p style="color: #666; font-size: 13px; margin-bottom: 15px;">Añade nombre, fecha, hora y coordenadas exactas de Google Maps. En Google Maps haz clic derecho en el punto y copia sus coordenadas (latitud, longitud).</p>
+                            <?php foreach ($puntos_existentes as $pe): ?>
+                              <div style="background:#ede7f6;padding:15px;border-radius:10px;margin:10px 0;border:1px solid #ded2f4">
+                                <input type="hidden" name="puntoExistenteId[]" value="<?php echo (int)$pe['idPunto']; ?>">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                                  <strong><?php echo htmlspecialchars($pe['nombrePunto']); ?></strong>
+                                  <span style="font-size:12px;font-weight:bold;color:<?php echo (int)$pe['activo'] === 1 ? '#20814b' : '#b45309'; ?>"><?php echo (int)$pe['activo'] === 1 ? '● Visible para clientes' : '● Desactivado'; ?></span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-top:12px">
+                                  <label>Nombre<input type="text" name="existenteNombre[]" value="<?php echo htmlspecialchars($pe['nombrePunto']); ?>" required></label>
+                                  <label>Fecha<input type="date" name="existenteFecha[]" value="<?php echo htmlspecialchars((string)$pe['fechaCita']); ?>" required></label>
+                                  <label>Hora<input type="time" name="existenteHora[]" value="<?php echo htmlspecialchars(substr((string)$pe['horaCita'],0,5)); ?>" required></label>
+                                  <label>Latitud<input type="number" step="any" min="-90" max="90" name="existenteLat[]" value="<?php echo htmlspecialchars((string)($pe['latitud'] ?? '')); ?>" placeholder="19.160825"></label>
+                                  <label>Longitud<input type="number" step="any" min="-180" max="180" name="existenteLng[]" value="<?php echo htmlspecialchars((string)($pe['longitud'] ?? '')); ?>" placeholder="-96.131621"></label>
+                                  <label>Acción
+                                    <select name="existenteAccion[]">
+                                      <option value="mantener" <?php echo (int)$pe['activo'] === 1 ? 'selected' : ''; ?>>Mantener activo</option>
+                                      <option value="desactivar" <?php echo (int)$pe['activo'] === 0 ? 'selected' : ''; ?>>Desactivar (ocultar)</option>
+                                      <option value="eliminar">Eliminar definitivamente</option>
+                                    </select>
+                                  </label>
+                                </div>
+                                <p style="font-size:12px;color:#675779">Para desactivar, selecciona “Desactivar”. La eliminación se bloqueará si existen reservas vinculadas a este punto.</p>
+                              </div>
+                            <?php endforeach; ?>
+                            <p style="color:#65557c;font-size:13px">Escribe coordenadas separadas: latitud <b>19.160825</b> y longitud <b>-96.131621</b>. No pegues ambos números en un solo campo.</p>
                             <div id="contenedor-puntos">
                                 <?php if ($accion === 'editar' && !empty($puntos_existentes)): ?>
                                     <p style="color: var(--morado); font-weight:bold; font-size:13px; margin-bottom:10px;">⚠️ Nota: Los nuevos puntos añadidos se sumarán a los existentes de esta ruta en la base de datos.</p>
                                 <?php endif; ?>
-                                <div class="fila-punto" style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                                <div class="fila-punto" style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
                                     <input type="text" name="nombrePunto[]" placeholder="Ej. Terminal ADO Veracruz" <?php echo $accion === 'crear' ? 'required' : ''; ?>>
                                     <input type="date" name="fechaCita[]" <?php echo $accion === 'crear' ? 'required' : ''; ?>>
                                     <input type="time" name="horaCita[]" <?php echo $accion === 'crear' ? 'required' : ''; ?>>
+                                    <input type="number" step="any" min="-90" max="90" name="latitud[]" placeholder="Latitud (ej. 19.1738)" <?php echo $accion === 'crear' ? 'required' : ''; ?>>
+                                    <input type="number" step="any" min="-180" max="180" name="longitud[]" placeholder="Longitud (ej. -96.1342)" <?php echo $accion === 'crear' ? 'required' : ''; ?>>
                                 </div>
                             </div>
                             
@@ -369,6 +427,41 @@ if ($accion === 'editar' && $id_editar > 0) {
 });
 */
 
+// Mostrar únicamente las ciudades del país elegido, según el catálogo MariaDB.
+const catalogoCiudades = <?php echo json_encode($ciudades_catalogo, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+const ciudadesGuardadas = <?php echo json_encode($ciudades_seleccionadas); ?>.map(Number);
+const selectorPais = document.getElementById('pais-destino');
+const listaCiudades = document.getElementById('lista-ciudades');
+const avisoCiudades = document.getElementById('aviso-ciudades');
+function pintarCiudades() {
+    if (!selectorPais || !listaCiudades) return;
+    const pais = selectorPais.value;
+    listaCiudades.replaceChildren();
+    const disponibles = catalogoCiudades.filter(c => c.pais === pais);
+    for (const ciudad of disponibles) {
+        const etiqueta = document.createElement('label');
+        etiqueta.style = 'display:flex;gap:7px;align-items:center;font-weight:normal;margin:0;';
+        const casilla = document.createElement('input');
+        casilla.type = 'checkbox';
+        casilla.name = 'ciudades[]';
+        casilla.value = ciudad.idCiudad;
+        casilla.style.width = 'auto';
+        casilla.checked = ciudadesGuardadas.includes(Number(ciudad.idCiudad));
+        etiqueta.append(casilla, document.createTextNode(ciudad.nombre));
+        listaCiudades.appendChild(etiqueta);
+    }
+    if (avisoCiudades) avisoCiudades.textContent = disponibles.length
+        ? 'Marca todas las ciudades que incluye el recorrido.'
+        : 'No hay ciudades para este país. Agrégalas al catálogo de MariaDB.';
+}
+if (selectorPais) {
+    selectorPais.addEventListener('change', () => {
+        ciudadesGuardadas.length = 0;
+        pintarCiudades();
+    });
+    pintarCiudades();
+}
+
 // SCRIPT PARA DUPLICAR FILAS DE PUNTOS DE RECOLECCIÓN
 const btnAgregar = document.getElementById('btn-agregar-punto');
 if(btnAgregar) {
@@ -376,12 +469,14 @@ if(btnAgregar) {
         const contenedor = document.getElementById('contenedor-puntos');
         const nuevaFila = document.createElement('div');
         nuevaFila.className = 'fila-punto';
-        nuevaFila.style = 'display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 10px;';
+        nuevaFila.style = 'display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;';
         
         nuevaFila.innerHTML = `
             <input type="text" name="nombrePunto[]" placeholder="Ej. Plaza Américas" required>
             <input type="date" name="fechaCita[]" required>
             <input type="time" name="horaCita[]" required>
+            <input type="number" step="any" min="-90" max="90" name="latitud[]" placeholder="Latitud" required>
+            <input type="number" step="any" min="-180" max="180" name="longitud[]" placeholder="Longitud" required>
         `;
         contenedor.appendChild(nuevaFila);
     });

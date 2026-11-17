@@ -5,34 +5,59 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 include 'config/db.php';
+$ofertasDestacadas=$conn->query("SELECT O.idOferta,O.titulo,O.descripcion,O.porcentaje,O.tipo,O.cantidadMinima,O.imagen,O.idViaje FROM Ofertas O LEFT JOIN ViajeDetalles V ON V.idViaje=O.idViaje WHERE O.activa=1 AND O.destacada=1 AND O.imagen IS NOT NULL AND O.fechaInicio<=NOW() AND O.fechaFin>=NOW() AND (O.idViaje IS NULL OR V.estado=1) ORDER BY O.ordenBanner,O.idOferta DESC")->fetch_all(MYSQLI_ASSOC);
 
-// 1. CAPTURAR PARÁMETROS DE FILTRADO (VÍA GET)
+// Capturar filtros y cargar opciones de destinos con viajes activos.
+$pais_filtrado = trim($_GET['pais'] ?? '');
+$ciudad_filtrada = isset($_GET['ciudad']) ? max(0, (int)$_GET['ciudad']) : 0;
 $mes_filtrado = isset($_GET['mes']) ? (int)$_GET['mes'] : 0;
 $anio_filtrado = isset($_GET['anio']) ? (int)$_GET['anio'] : 0;
 
-// 2. CONSTRUIR LA CONSULTA DINÁMICA CON SENTENCIAS PREPARADAS
-$sql = "SELECT * FROM ViajeDetalles WHERE estado = 1";
+$paises_disponibles = [];
+$resPaises = $conn->query("SELECT DISTINCT pais FROM ViajeDetalles WHERE estado = 1 ORDER BY pais");
+while ($fila = $resPaises->fetch_assoc()) $paises_disponibles[] = $fila['pais'];
+$ciudades_disponibles = [];
+$resCiudades = $conn->query("SELECT DISTINCT C.idCiudad, C.pais, C.nombre
+    FROM Ciudades C
+    JOIN ViajeCiudades VC ON VC.idCiudad = C.idCiudad
+    JOIN ViajeDetalles V ON V.idViaje = VC.idViaje AND V.estado = 1
+    ORDER BY C.pais, C.nombre");
+while ($fila = $resCiudades->fetch_assoc()) $ciudades_disponibles[] = $fila;
 
-if ($mes_filtrado > 0) {
-    $sql .= " AND mesSalida = ?";
+$sql = "SELECT V.* FROM ViajeDetalles V WHERE V.estado = 1";
+$tipos = '';
+$parametros = [];
+if ($pais_filtrado !== '') {
+    $sql .= " AND V.pais = ?";
+    $tipos .= 's';
+    $parametros[] = $pais_filtrado;
+}
+if ($ciudad_filtrada > 0) {
+    $sql .= " AND EXISTS (SELECT 1 FROM ViajeCiudades VC
+              JOIN Ciudades C ON C.idCiudad = VC.idCiudad
+              WHERE VC.idViaje = V.idViaje AND C.idCiudad = ?";
+    $tipos .= 'i';
+    $parametros[] = $ciudad_filtrada;
+    if ($pais_filtrado !== '') {
+        $sql .= " AND C.pais = ?";
+        $tipos .= 's';
+        $parametros[] = $pais_filtrado;
+    }
+    $sql .= ")";
+}
+if ($mes_filtrado >= 1 && $mes_filtrado <= 12) {
+    $sql .= " AND V.mesSalida = ?";
+    $tipos .= 'i';
+    $parametros[] = $mes_filtrado;
 }
 if ($anio_filtrado > 0) {
-    $sql .= " AND anioSalida = ?";
+    $sql .= " AND V.anioSalida = ?";
+    $tipos .= 'i';
+    $parametros[] = $anio_filtrado;
 }
-
-$sql .= " ORDER BY idViaje DESC";
-
-// Preparar y enlazar los parámetros según los filtros activos
+$sql .= " ORDER BY V.idViaje DESC";
 $stmt = $conn->prepare($sql);
-
-if ($mes_filtrado > 0 && $anio_filtrado > 0) {
-    $stmt->bind_param("ii", $mes_filtrado, $anio_filtrado);
-} elseif ($mes_filtrado > 0) {
-    $stmt->bind_param("i", $mes_filtrado);
-} elseif ($anio_filtrado > 0) {
-    $stmt->bind_param("i", $anio_filtrado);
-}
-
+if ($parametros) $stmt->bind_param($tipos, ...$parametros);
 $stmt->execute();
 $resultado = $stmt->get_result();
 ?>
@@ -302,7 +327,9 @@ $resultado = $stmt->get_result();
             transition: background 0.3s;
         }
         .btn-ver:hover { background: var(--color-oscuro); }
+        .ofertas-slider{position:relative;background:#4b2c85;color:#fff}.oferta-slide{min-height:340px;background-position:center;background-size:cover;display:flex;align-items:center}.oferta-slide[hidden]{display:none}.slide-contenido{max-width:1140px;margin:0 auto;padding:42px 30px;width:100%}.slide-contenido h1{font-size:clamp(28px,4vw,48px);max-width:720px;margin:15px 0}.slide-contenido p{max-width:640px;font-size:18px}.slide-contenido a{display:inline-block;background:#fff;color:#4b2c85;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:700}.tag-oferta{background:#6f42c1;padding:8px 14px;border-radius:20px;font-weight:700}.slide-nav{position:absolute;bottom:14px;right:20px;display:flex;gap:14px;align-items:center;background:#1b0c2d99;padding:7px 12px;border-radius:22px}.slide-nav button{background:transparent;color:white;border:0;font-size:20px;cursor:pointer}
     </style>
+<link rel="stylesheet" href="/cattour2/assets/ct-notificaciones.css">
 </head>
 <body>
 
@@ -323,16 +350,43 @@ $resultado = $stmt->get_result();
         </div>
     </nav>
 
-    <div class="hero">
-        <h1>Explora el mundo con CatTour</h1>
-        <p>Experiencias exclusivas desde Veracruz para viajeros inolvidables.</p>
-    </div>
+    <?php if($ofertasDestacadas): ?>
+    <section class="ofertas-slider" aria-label="Ofertas destacadas" id="ofertas-slider">
+        <?php foreach($ofertasDestacadas as $i=>$o): ?>
+        <div class="oferta-slide" data-oferta-slide <?= $i ? 'hidden' : '' ?> style="background-image:linear-gradient(90deg,#291448df,#39195872),url('uploads/imagenesOFERTAS/<?= rawurlencode(basename($o['imagen'])) ?>')">
+            <div class="slide-contenido"><span class="tag-oferta">PROMOCIÓN · <?= (float)$o['porcentaje'] ?>% DE DESCUENTO</span>
+            <h1><?= htmlspecialchars($o['titulo'],ENT_QUOTES,'UTF-8') ?></h1>
+            <p><?= htmlspecialchars($o['descripcion'],ENT_QUOTES,'UTF-8') ?></p>
+            <?php if($o['idViaje']): ?><a href="reservaciones/reserva1.php?id=<?= (int)$o['idViaje'] ?>">Ver viaje</a><?php else: ?><a href="#viajes-disponibles">Explorar viajes</a><?php endif; ?>
+            </div></div>
+        <?php endforeach; ?>
+        <?php if(count($ofertasDestacadas)>1): ?><div class="slide-nav"><button type="button" id="slide-prev" aria-label="Oferta anterior">❮</button><span id="slide-count">1 / <?= count($ofertasDestacadas) ?></span><button type="button" id="slide-next" aria-label="Siguiente oferta">❯</button></div><?php endif; ?>
+    </section>
+    <?php else: ?><div class="hero"><h1>Explora el mundo con CatTour</h1><p>Experiencias exclusivas desde Veracruz para viajeros inolvidables.</p></div><?php endif; ?>
 
     <div class="container">
 
         <div class="filter-bar">
             <form action="index.php" method="GET" class="filter-form">
 
+                <div class="filter-group">
+                    <label for="filtro-pais">País</label>
+                    <select name="pais" id="filtro-pais" class="filter-select">
+                        <option value="">Todos los países</option>
+                        <?php foreach ($paises_disponibles as $pais_opcion): ?>
+                            <option value="<?php echo htmlspecialchars($pais_opcion, ENT_QUOTES, 'UTF-8'); ?>"
+                                <?php echo $pais_filtrado === $pais_opcion ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($pais_opcion === 'Mexico' ? 'México' : $pais_opcion); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filtro-ciudad">Ciudad</label>
+                    <select name="ciudad" id="filtro-ciudad" class="filter-select">
+                        <option value="0">Todas las ciudades</option>
+                    </select>
+                </div>
                 <div class="filter-group">
                     <label>Mes de Salida</label>
                     <select name="mes" class="filter-select">
@@ -362,14 +416,14 @@ $resultado = $stmt->get_result();
 
                 <button type="submit" class="btn-filter">🔍 Buscar Rutas</button>
 
-                <?php if ($mes_filtrado > 0 || $anio_filtrado > 0): ?>
+                <?php if ($pais_filtrado !== '' || $ciudad_filtrada > 0 || $mes_filtrado > 0 || $anio_filtrado > 0): ?>
                     <a href="index.php" class="btn-clear">❌ Limpiar Filtros</a>
                 <?php endif; ?>
 
             </form>
         </div>
 
-        <h2 class="section-title">OFERTAS DESTACADAS</h2>
+        <h2 class="section-title" id="viajes-disponibles">VIAJES DISPONIBLES</h2>
 
         <div class="viajes-grid">
             <?php
@@ -422,8 +476,8 @@ $resultado = $stmt->get_result();
             ?>
                 <div class="no-results">
                     <span style="font-size: 2.5rem; display: block; margin-bottom: 10px;">🗺️</span>
-                    <h3>No encontramos tours activos para esa fecha</h3>
-                    <p>Prueba seleccionando otro mes o año en la barra superior.</p>
+                    <h3>No encontramos viajes con esos filtros</h3>
+                    <p>Prueba cambiando el país, ciudad, mes o año.</p>
                 </div>
             <?php
             endif;
@@ -432,5 +486,27 @@ $resultado = $stmt->get_result();
         </div>
     </div>
 
+<script>
+const ciudadesDisponibles = <?php echo json_encode($ciudades_disponibles, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+const ciudadInicial = <?php echo json_encode($ciudad_filtrada); ?>;
+const paisFiltro = document.getElementById('filtro-pais');
+const ciudadFiltro = document.getElementById('filtro-ciudad');
+function actualizarCiudadesFiltro(preservar = false) {
+    const elegido = preservar ? Number(ciudadInicial) : 0;
+    ciudadFiltro.replaceChildren(new Option('Todas las ciudades', '0'));
+    for (const ciudad of ciudadesDisponibles) {
+        if (paisFiltro.value && ciudad.pais !== paisFiltro.value) continue;
+        const opcion = new Option(ciudad.nombre + (paisFiltro.value ? '' : ' (' + ciudad.pais + ')'), ciudad.idCiudad);
+        opcion.selected = Number(ciudad.idCiudad) === elegido;
+        ciudadFiltro.add(opcion);
+    }
+}
+paisFiltro.addEventListener('change', () => actualizarCiudadesFiltro(false));
+actualizarCiudadesFiltro(true);
+</script>
+<script>
+(()=>{const slides=[...document.querySelectorAll('[data-oferta-slide]')];if(slides.length<2)return;let i=0;const count=document.getElementById('slide-count');function show(n){i=(n+slides.length)%slides.length;slides.forEach((s,j)=>s.hidden=j!==i);count.textContent=`${i+1} / ${slides.length}`;}document.getElementById('slide-prev').onclick=()=>show(i-1);document.getElementById('slide-next').onclick=()=>show(i+1);let interval=setInterval(()=>show(i+1),6000);document.getElementById('ofertas-slider').addEventListener('mouseenter',()=>clearInterval(interval));document.getElementById('ofertas-slider').addEventListener('mouseleave',()=>{clearInterval(interval);interval=setInterval(()=>show(i+1),6000)});
+})();</script>
+<script defer src="/cattour2/assets/ct-notificaciones.js"></script>
 </body>
 </html>

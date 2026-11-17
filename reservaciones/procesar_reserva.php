@@ -1,6 +1,7 @@
 <?php
 session_start(); // Fundamental para capturar al usuario logueado
 include '../config/db.php';
+require_once '../config/ofertas.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
@@ -39,6 +40,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $puntoRecoleccion = $_POST['punto_recoleccion'];
     $numPersonas = (int)$_POST['cantidad_boletos'];
 
+    // Validar íntegramente datos y documentos antes de abrir la transacción.
+    if ($numPersonas < 1 || $numPersonas > 10 ||
+        !isset($_POST['nombres'], $_POST['telefonos'], $_FILES['documentos']) ||
+        !is_array($_POST['nombres']) || count($_POST['nombres']) !== $numPersonas ||
+        count($_POST['telefonos']) !== $numPersonas ||
+        count($_FILES['documentos']['name']) !== $numPersonas) {
+        http_response_code(400); exit('Los boletos, pasajeros y documentos no coinciden.');
+    }
     // =========================================================================
     // 2. VERIFICAR QUE TODOS LOS DOCUMENTOS SEAN ESTRICTAMENTE PDF
     // =========================================================================
@@ -111,6 +120,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     }
 
+    // Validar el punto activo, calcular promoción en servidor y congelar precio.
+    $stmtPunto=$conn->prepare('SELECT idPunto FROM PuntosRecoleccion WHERE idViaje=? AND nombrePunto=? AND activo=1 LIMIT 1');
+    $stmtPunto->bind_param('is',$idViaje,$puntoRecoleccion);$stmtPunto->execute();
+    $puntoValido=$stmtPunto->get_result()->fetch_assoc();$stmtPunto->close();
+    if (!$puntoValido) {http_response_code(400);exit('Punto de encuentro no disponible.');}
+    try { $cotizacion=cotizarViaje($conn,$idViaje,$numPersonas); }
+    catch (Throwable $e) {http_response_code(400);exit('Viaje o cantidad inválida.');}
+    $precioUnitario=$cotizacion['precio'];$subtotal=$cotizacion['subtotal'];
+    $porcentaje=$cotizacion['porcentaje'];$total=$cotizacion['total'];
+    $idOferta=$cotizacion['oferta']['idOferta'] ?? null;
+    $archivosCreados=[];$carpetaCreada=null;
+    $conn->begin_transaction();
+    try {
     // =========================================================================
     // 3. Insertar el registro principal de la Reserva (BLINDADO)
     // =========================================================================
@@ -120,13 +142,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if ($stmtReserva->execute() === TRUE) {
         $idReserva = $stmtReserva->insert_id;
         $stmtReserva->close();
+        $stmtPrecio=$conn->prepare('UPDATE ReservaBoleto SET precioUnitarioConfirmado=?,subtotalConfirmado=?,descuentoPorcentaje=?,totalConfirmado=?,idOfertaAplicada=? WHERE idReserva=?');
+        $stmtPrecio->bind_param('ddddii',$precioUnitario,$subtotal,$porcentaje,$total,$idOferta,$idReserva);
+        $stmtPrecio->execute();$stmtPrecio->close();
 
         // 4. Estructura de carpetas dinámica
         $rutaBase = "../uploads/viajes/idViaje_$idViaje/reserva_$idReserva";
 
-        if (!file_exists($rutaBase)) {
-            mkdir($rutaBase, 0775, true);
-        }
+        if (!is_dir($rutaBase) && !mkdir($rutaBase,0755,true)) throw new RuntimeException('No se pudo crear carpeta de documentos');
+        if (!is_writable($rutaBase)) throw new RuntimeException('Carpeta de documentos sin permisos');
+        $carpetaCreada=$rutaBase;
 
         // 5. Procesar Acompañantes y mover sus Archivos (Ya están validados)
         if (isset($_POST['nombres'])) {
@@ -145,14 +170,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 // Subir el archivo físicamente
                 if (move_uploaded_file($documentos['tmp_name'][$i], $destinoFinal)) {
+                    $archivosCreados[]=$destinoFinal;
                     $rutaDB = "uploads/viajes/idViaje_$idViaje/reserva_$idReserva/$nombreArchivo";
 
                     // Insertar acompañante en la base de datos (BLINDADO)
                     $stmtAcomp = $conn->prepare("INSERT INTO AcompanantesPorReserva (idReserva, nombre, telefono, pasaporteDigital, verificado) VALUES (?, ?, ?, ?, 0)");
                     $stmtAcomp->bind_param("isss", $idReserva, $nombreP, $telP, $rutaDB);
-                    $stmtAcomp->execute();
+                    if (!$stmtAcomp->execute()) throw new RuntimeException('No se pudo guardar el pasajero');
                     $stmtAcomp->close();
-                }
+                } else {throw new RuntimeException('No se pudo almacenar el documento PDF');}
             }
         }
 
@@ -176,8 +202,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // Este INSERT ya lo tenías blindado perfectamente desde el principio
         $stmtCorreo = $conn->prepare("INSERT INTO NotificacionCorreo (idUsuario, idReserva, asunto, mensaje, leido) VALUES (?, ?, ?, ?, 0)");
         $stmtCorreo->bind_param("iiss", $idUsuario, $idReserva, $asunto, $mensaje);
-        $stmtCorreo->execute();
+        if (!$stmtCorreo->execute()) throw new RuntimeException('No se pudo guardar la notificación');
         $stmtCorreo->close();
+        $conn->commit();
 
         // =========================================================================
         // 7. INTERFAZ DE ÉXITO ACTUALIZADA
@@ -215,7 +242,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         echo "</html>";
 
     } else {
-        echo "Error al crear reserva: " . $conn->error;
+        throw new RuntimeException('No se pudo registrar la reserva');
+    }
+    } catch (Throwable $error) {
+        $conn->rollback();
+        foreach ($archivosCreados as $archivo) { if(is_file($archivo)) @unlink($archivo); }
+        if ($carpetaCreada && is_dir($carpetaCreada)) @rmdir($carpetaCreada);
+        error_log('CatTour reserva fallida: '.$error->getMessage());
+        http_response_code(500);
+        exit('No se pudo completar la reserva. Comprueba tus documentos e inténtalo nuevamente.');
     }
 } else {
     header("Location: ../index.php");

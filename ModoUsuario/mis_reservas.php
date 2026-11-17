@@ -16,6 +16,8 @@ $user_nombre = isset($_SESSION['user_nombre']) ? $_SESSION['user_nombre'] : "Usu
 $sql = "SELECT
             R.idReserva,
             R.numeroPersonas,
+            R.totalConfirmado,
+            R.descuentoPorcentaje,
             R.puntoRecoleccion,
             R.statusVerificado,
             R.fechaReserva,
@@ -205,6 +207,7 @@ $resultado = $stmt->get_result();
             }
         }
     </script>
+<link rel="stylesheet" href="/cattour2/assets/ct-notificaciones.css">
 </head>
 <body>
 
@@ -241,7 +244,7 @@ $resultado = $stmt->get_result();
                 <tbody>
                     <?php if ($resultado->num_rows > 0): ?>
                         <?php while($reserva = $resultado->fetch_assoc()):
-                            $monto_calculado = $reserva['precioBoleto'] * $reserva['numeroPersonas'];
+                            $monto_calculado = $reserva['totalConfirmado'] !== null ? (float)$reserva['totalConfirmado'] : $reserva['precioBoleto'] * $reserva['numeroPersonas'];
                         ?>
                             <tr>
                                 <td><strong>#<?php echo $reserva['idReserva']; ?></strong></td>
@@ -307,6 +310,7 @@ $resultado = $stmt->get_result();
         </div>
     </div>
 
+<script defer src="/cattour2/assets/ct-notificaciones.js"></script>
 </body>
 </html>
 <?php

@@ -12,6 +12,19 @@ include '../config/db.php';
 $idUsuario = $_SESSION['user_id'];
 $user_nombre = isset($_SESSION['user_nombre']) ? $_SESSION['user_nombre'] : "Usuario";
 
+// Token CSRF y lectura de un único correo, siempre limitado al usuario autenticado.
+if (empty($_SESSION['ct_correo_csrf'])) $_SESSION['ct_correo_csrf'] = bin2hex(random_bytes(32));
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ct_marcar_leido'])) {
+    $token = (string)($_POST['ct_csrf'] ?? '');
+    if (!hash_equals($_SESSION['ct_correo_csrf'], $token)) { http_response_code(403); exit('Solicitud no autorizada.'); }
+    $idCorreo = filter_input(INPUT_POST, 'ct_marcar_leido', FILTER_VALIDATE_INT);
+    if (!$idCorreo || $idCorreo < 1) { http_response_code(400); exit('Correo inválido.'); }
+    $u = $conn->prepare("UPDATE NotificacionCorreo SET leido = 1 WHERE idCorreo = ? AND idUsuario = ? AND leido = 0");
+    $u->bind_param('ii', $idCorreo, $idUsuario);
+    $u->execute(); $u->close();
+    header('Location: correos.php', true, 303); exit;
+}
+
 // 2. OBTENER LOS CORREOS DEL USUARIO LOGUEADO (DEL MÁS RECIENTE AL MÁS VIEJO)
 $sql = "SELECT idCorreo, asunto, mensaje, fechaEnvio, leido FROM NotificacionCorreo WHERE idUsuario = ? ORDER BY idCorreo DESC";
 $stmt = $conn->prepare($sql);
@@ -183,6 +196,12 @@ $resultado = $stmt->get_result();
                         <div class="email-body">
                             <?php echo htmlspecialchars($correo['mensaje']); ?>
                         </div>
+                        <?php if ((int)$correo['leido'] === 0): ?>
+                        <form action="correos.php" method="post" style="margin-top:8px">
+                            <input type="hidden" name="ct_csrf" value="<?php echo htmlspecialchars($_SESSION['ct_correo_csrf'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <button type="submit" name="ct_marcar_leido" value="<?php echo (int)$correo['idCorreo']; ?>" style="background:#6f42c1;color:white;border:0;border-radius:8px;padding:8px 14px;cursor:pointer">✓ Marcar como leído</button>
+                        </form>
+                        <?php endif; ?>
                     </div>
                 <?php endwhile; ?>
             <?php else: ?>

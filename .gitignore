@@ -12,3 +12,23 @@
 *.log
 *.bak
 *.save
+
+# Seguridad y archivos locales de CatTour
+.env
+.env.*
+!.env.example
+*.sql
+*.zip
+*.tar.gz
+
+# Respaldos y pruebas locales
+*.php.save
+*.bak
+ARCHIVOS_pruebas/
+
+# Documentos privados de clientes
+uploads/documentos/
+uploads/viajes/
+
+# Archivos temporales
+*.log
