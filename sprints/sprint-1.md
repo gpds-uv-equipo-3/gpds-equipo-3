@@ -13,14 +13,16 @@
 
 Mejorar funcionalidades principales de CATTOR, priorizando la seguridad de los usuarios, la búsqueda de viajes y los procesos de administración.
 
+
 ## 3. Historias de usuario del Sprint
 
 | Clave Jira | Historia de usuario | Puntos | Estado |
 |---|---|---:|---|
-| CATTOR-8 | Registro seguro de usuarios | 3 | Por confirmar |
-| CATTOR-10 | Consultar puntos de encuentro mediante Google Maps | 3 | Por confirmar |
+| CATTOR-17 | Mejorar la navegación entre las secciones del sistema | 23 | En curso |
+| CATTOR-13 | Simplificar el formulario de creación de viajes | 5 | Por hacer |
+| CATTOR-19 | Consultar detalles de un viaje | 3 | En curso |
 
-*Agregar las demás historias que realmente hayan sido incluidas en el Sprint.*
+
 
 ## 4. Historias terminadas
 
