@@ -1,1 +1,33 @@
-uih
+## Descripción
+
+Se agrega un indicador de notificaciones en la plataforma CATTOR para que el cliente pueda identificar cuando tiene mensajes o notificaciones recibidas. Esta funcionalidad busca facilitar el seguimiento de la información y mejorar la interacción del usuario con el sistema.
+
+## Historia relacionada
+
+- CATTOR-23: Agregar indicador de notificaciones.
+
+## Cambios realizados
+
+- Se incorpora un indicador visual de notificaciones en la interfaz.
+- Se busca facilitar la identificación de notificaciones recibidas.
+- Se integra el indicador con la sección correspondiente de la plataforma.
+
+## Criterios de aceptación
+
+- [ ] El indicador de notificaciones se muestra en la interfaz.
+- [ ] El usuario puede identificar cuando tiene notificaciones recibidas.
+- [ ] El indicador presenta un comportamiento correcto al consultar las notificaciones.
+
+## Pruebas realizadas
+
+- [ ] Se verificó que el indicador aparezca correctamente.
+- [ ] Se comprobó su funcionamiento al recibir notificaciones.
+- [ ] Se revisó que no afecte la navegación de la plataforma.
+
+## Evidencias
+
+Agregar capturas de pantalla del indicador de notificaciones funcionando.
+
+## Observaciones
+
+La implementación debe cumplir con los criterios de aceptación establecidos para CATTOR-23.
