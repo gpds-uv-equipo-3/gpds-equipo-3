@@ -99,3 +99,48 @@ Una historia podrá cambiarse a estado **Done** en Jira únicamente cuando haya 
 
 ---
 
+
+## 9. Criterios de aceptación
+
+Para considerar que una tarea o historia de usuario está terminada, debe cumplir con los siguientes criterios:
+
+- [ ] La funcionalidad cumple con los requisitos establecidos en la historia de usuario.
+- [ ] Se cumplen los criterios de aceptación definidos en Jira.
+- [ ] Se realizaron las pruebas correspondientes.
+- [ ] Las pruebas finalizaron correctamente.
+- [ ] No se introdujeron errores que afecten otras funcionalidades.
+- [ ] El código fue revisado por otro integrante del equipo.
+- [ ] Se atendieron las observaciones realizadas durante la revisión.
+- [ ] El Pull Request cuenta con la aprobación correspondiente.
+- [ ] GitHub Actions ejecutó correctamente el flujo de pruebas.
+- [ ] Los cambios fueron fusionados a la rama `main`.
+- [ ] La documentación fue actualizada cuando fue necesario.
+
+## 10. Flujo de trabajo con GitHub
+
+Para mantener una organización adecuada y facilitar la colaboración, el equipo seguirá el siguiente flujo de trabajo:
+
+1. Consultar la historia de usuario o tarea asignada en Jira.
+2. Crear una rama nueva a partir de `main`.
+3. Realizar los cambios correspondientes en la rama de trabajo.
+4. Ejecutar las pruebas necesarias para verificar el funcionamiento.
+5. Subir los cambios al repositorio de GitHub.
+6. Crear un Pull Request hacia la rama `main`, utilizando la plantilla establecida.
+7. Solicitar la revisión de otro integrante del equipo.
+8. Atender las observaciones y realizar las correcciones necesarias.
+9. Verificar que GitHub Actions ejecute correctamente las pruebas.
+10. Una vez aprobado el Pull Request, fusionar los cambios a `main`.
+
+## 11. Integración continua mediante GitHub Actions
+
+El proyecto utiliza GitHub Actions para automatizar la revisión de los cambios realizados en el repositorio.
+
+El flujo de trabajo permite:
+
+- Ejecutar comprobaciones automáticas del código.
+- Detectar errores de sintaxis.
+- Verificar que los cambios cumplan con las comprobaciones configuradas.
+- Ejecutar el flujo de pruebas cuando se crea o actualiza un Pull Request.
+- Mostrar los resultados de cada ejecución para facilitar la revisión del equipo.
+
+La integración continua ayuda a detectar errores antes de fusionar los cambios a la rama `main` y contribuye a mantener la calidad del proyecto CATTOR.
