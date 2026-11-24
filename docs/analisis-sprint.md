@@ -32,6 +32,14 @@ Finalmente, se presentó una reapertura de la historia **CATTOR-13** el **23 de 
 
 Estos acontecimientos muestran la importancia de mantener actualizados los estados de las actividades y controlar los cambios en el alcance durante el desarrollo del sprint.
 
+### Observaciones sobre el seguimiento del trabajo
+
+La caída brusca observada en el Burndown Chart refleja que una parte importante del trabajo completado se registró el 18 de noviembre, en lugar de distribuirse progresivamente durante el sprint.
+
+Este comportamiento dificulta visualizar el avance diario real del equipo y detectar oportunamente posibles retrasos.
+
+Para el siguiente sprint se propone actualizar diariamente los estados de las historias y tareas en Jira, registrar los avances conforme se realicen y evitar concentrar las actualizaciones hasta el cierre del sprint.
+
 ## 5. Propuestas de mejora
 
 Para mejorar la organización y el seguimiento del trabajo en los siguientes sprints, se proponen las siguientes acciones:
