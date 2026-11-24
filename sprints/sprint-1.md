@@ -8,45 +8,46 @@
 - **Periodo:** 11 al 19 de noviembre de 2026
 - **Herramienta de seguimiento:** Jira
 - **Repositorio:** [GPDS Equipo 3](https://github.com/gpds-uv-equipo-3/gpds-equipo-3)
-- **Fecha de actualización del registro:** 18 de noviembre de 2026
+- **Fecha de actualización del registro:** 23 de noviembre de 2026
 
 ## 2. Meta del Sprint
 
-Mejorar las funcionalidades principales de CATTOR, priorizando la seguridad de los usuarios, la búsqueda de viajes y los procesos de administración.
+Mejorar las funcionalidades principales de CATTOR, priorizando la experiencia de usuario, la navegación, la consulta de viajes y los procesos de administración.
 
 Durante el Sprint se trabajó en mejorar la navegación entre las secciones del sistema, simplificar la creación de viajes y facilitar la consulta de información de los viajes disponibles.
 
 ## 3. Historias de usuario del Sprint
 
-| Clave Jira | Historia de usuario | Puntos | Estado |
+| Clave Jira | Historia de usuario | Puntos | Resultado final |
 |---|---|---:|---|
-| CATTOR-17 | Mejorar la navegación entre las secciones del sistema | 23 | Listo |
-| CATTOR-13 | Simplificar el formulario de creación de viajes | 5 | Listo |
-| CATTOR-19 | Consultar detalles de un viaje | 3 | Listo |
-| **Total** | **3 historias de usuario** | **31** | **Listo en Jira** |
+| CATTOR-17 | Mejorar la navegación entre las secciones del sistema | 23 | Aceptada |
+| CATTOR-13 | Simplificar el formulario de creación de viajes | 5 | No aceptada |
+| CATTOR-19 | Consultar detalles de un viaje | 3 | Aceptada |
+| **Total inicial** | **3 historias de usuario** | **31** | **2 aceptadas y 1 no aceptada** |
 
-Las tres historias asignadas al Sprint 1 fueron actualizadas al estado **Listo** en Jira el 18 de noviembre de 2026.
+Inicialmente, las tres historias fueron registradas en estado Listo. Sin embargo, durante la revisión final del Product Owner se determinó que CATTOR-13 requería una redefinición antes de poder considerarse aceptada.
 
-## 4. Historias terminadas
-
-Las siguientes historias alcanzaron el estado Listo durante el Sprint.
+## 4. Historias terminadas y aceptadas
 
 | Clave Jira | Historia | Puntos | Evidencia |
 |---|---|---:|---|
 | CATTOR-17 | Mejorar la navegación entre las secciones del sistema | 23 | [Ver historia en Jira](https://estudiantes-team-u8q1dxzd.atlassian.net/browse/CATTOR-17) |
-| CATTOR-13 | Simplificar el formulario de creación de viajes | 5 | [Ver historia en Jira](https://estudiantes-team-u8q1dxzd.atlassian.net/browse/CATTOR-13) |
 | CATTOR-19 | Consultar detalles de un viaje | 3 | [Ver historia en Jira](https://estudiantes-team-u8q1dxzd.atlassian.net/browse/CATTOR-19) |
+| **Total** | **2 historias aceptadas** | **26** | |
 
-**Resumen del avance registrado:**
+### Resumen definitivo
 
-- Historias comprometidas: 3.
-- Historias en estado Listo: 3.
-- Puntos comprometidos: 31.
-- Puntos registrados como completados: 31.
-- Puntos pendientes de estas historias: 0.
-- Porcentaje de avance registrado: 100%.
+- Historias inicialmente consideradas: 3.
+- Historias terminadas y aceptadas: 2.
+- Historias no aceptadas: 1.
+- Puntos inicialmente considerados por el equipo: 31.
+- Puntos comprometidos registrados en el informe oficial de Jira: 0.
+- Puntos terminados y aceptados: 26.
+- Puntos no aceptados: 5.
+- Velocidad del Sprint: 26 puntos.
+- Porcentaje de puntos aceptados respecto a los inicialmente considerados: 83.87 %.
 
-El estado Listo indica que las historias fueron completadas en el flujo de Jira. Su aceptación formal corresponde a la revisión del Product Owner.
+La diferencia entre los puntos inicialmente considerados y los comprometidos registrados en Jira evidencia la necesidad de establecer y registrar correctamente las estimaciones antes de iniciar un Sprint.
 
 ## 5. Gráfica Burndown
 
@@ -54,35 +55,22 @@ El estado Listo indica que las historias fueron completadas en el flujo de Jira.
 
 **Campo de estimación:** Puntos de historia.
 
-**Trabajo comprometido:** 31 puntos.
-
 ### Análisis del Burndown
 
-**Comportamiento del trabajo pendiente**
-
-Durante buena parte del Sprint, el trabajo pendiente registrado en Jira se mantuvo elevado, alcanzando los 31 puntos de historia comprometidos.
+Durante buena parte del Sprint, las actualizaciones del tablero de Jira no reflejaron oportunamente el avance realizado por los integrantes del equipo.
 
 Hacia el cierre del Sprint se registró una disminución pronunciada del trabajo pendiente, correspondiente a la actualización de los estados de las historias.
 
-**Avance durante el Sprint**
+Inicialmente se registraron 31 puntos como terminados. Sin embargo, después de la revisión del Product Owner, solamente 26 puntos fueron aceptados.
 
-El equipo desarrolló funcionalidades del sistema CATTOR, pero no todos los avances se reflejaron inmediatamente en Jira.
+La diferencia entre la línea ideal y el avance registrado evidencia la necesidad de actualizar oportunamente los estados de las historias de usuario.
 
-El 18 de noviembre se actualizaron las tres historias del Sprint 1 al estado Listo, registrando un total de 31 puntos completados.
+### Ajustes necesarios para el siguiente Sprint
 
-**Diferencias entre el avance real y el ideal**
-
-La línea de avance ideal representa una disminución progresiva del trabajo pendiente.
-
-En cambio, la línea real presenta una reducción concentrada hacia el final del Sprint.
-
-Esto evidencia una diferencia entre el momento en que se realizó el trabajo de desarrollo y el momento en que se registró formalmente su finalización en Jira.
-
-**Ajustes necesarios para el siguiente Sprint**
-
+- Registrar las estimaciones antes de iniciar el Sprint.
 - Actualizar las historias en Jira conforme avance el desarrollo.
-- Cambiar a Listo únicamente las historias que cumplan los criterios de aceptación y la revisión correspondiente.
-- Vincular los Pull Requests y las evidencias de prueba con sus historias.
+- Cambiar a Listo únicamente las historias que cumplan la definición de terminado.
+- Vincular los Pull Requests y las evidencias de pruebas con sus historias correspondientes.
 - Revisar periódicamente el Burndown para identificar retrasos.
 - Mantener comunicación entre los integrantes sobre los avances y bloqueos.
 
@@ -90,29 +78,41 @@ Esto evidencia una diferencia entre el momento en que se realizó el trabajo de 
 
 | Clave Jira | Historia | Decisión del Product Owner | Observaciones |
 |---|---|---|---|
-| CATTOR-17 | Mejorar la navegación entre las secciones del sistema | Pendiente de confirmación formal | Registrada como Listo en Jira |
-| CATTOR-13 | Simplificar el formulario de creación de viajes | Pendiente de confirmación formal | Registrada como Listo en Jira |
-| CATTOR-19 | Consultar detalles de un viaje | Pendiente de confirmación formal | Registrada como Listo en Jira |
+| CATTOR-17 | Mejorar la navegación entre las secciones del sistema | Aceptada | Funcionalidad aceptada durante la revisión. |
+| CATTOR-13 | Simplificar el formulario de creación de viajes | Rechazada | Requiere redefinir el objetivo, los campos del formulario y los criterios de aceptación. |
+| CATTOR-19 | Consultar detalles de un viaje | Aceptada | Funcionalidad aceptada durante la revisión. |
 
-Las tres historias están terminadas según el seguimiento de Jira. La decisión definitiva de aceptación o rechazo deberá registrarse después de la revisión del Product Owner.
+La historia CATTOR-13 quedó pendiente de redefinición y no se contabilizó dentro de los puntos terminados del Sprint.
 
 ## 7. Resultado del Sprint
 
-El Sprint 1 de CATTOR registró un avance del **100% de los puntos comprometidos**, con tres historias en estado Listo, equivalentes a 31 puntos de historia.
+El Sprint 1 de CATTOR finalizó con dos historias aceptadas por el Product Owner, equivalentes a 26 puntos de historia.
 
-Durante el desarrollo se trabajó en mejorar la navegación, la administración de viajes y la presentación de información de los viajes disponibles.
+De los 31 puntos inicialmente considerados, se aceptaron 26, lo que representa un 83.87 % del alcance inicialmente considerado.
 
-Uno de los principales problemas identificados fue la falta de actualización oportuna de Jira. Aunque existían avances en el código, el Burndown continuaba mostrando trabajo pendiente porque los estados no habían sido actualizados.
+Durante el desarrollo se realizaron mejoras relacionadas con la navegación del sistema y la consulta de información de los viajes disponibles.
 
-Esta situación se corrigió mediante la revisión de las historias y la actualización de sus estados.
+Uno de los principales problemas identificados fue la falta de actualización oportuna del tablero de Jira y la necesidad de definir con mayor precisión los criterios de aceptación.
 
-Como aprendizaje, el equipo deberá mantener sincronizados el avance del código, las pruebas, las revisiones y los estados registrados en Jira.
+**Resultado definitivo:** 26 puntos terminados y aceptados.
 
-**Resultado de seguimiento:** 31 de 31 puntos registrados como completados.
+**Velocidad del Sprint 1:** 26 puntos.
 
-**Aceptación formal del Sprint:** pendiente de registrar las decisiones del Product Owner.
+Esta velocidad se utilizará como referencia para la planificación del siguiente Sprint.
 
-## 8. Evidencias
+## 8. Acuerdos de retrospectiva
+
+Como resultado de la retrospectiva del Sprint 1, el equipo estableció los siguientes acuerdos de mejora:
+
+| Acuerdo | Aplicación |
+|---|---|
+| Redefinir la historia CATTOR-13 | Establecer claramente su objetivo, los campos del formulario y los criterios de aceptación antes de volver a planificarla. |
+| Registrar las estimaciones oportunamente | Estimar las historias antes de iniciar el Sprint 2. |
+| Mantener actualizado Jira | Actualizar los estados de las historias durante el desarrollo y no únicamente al cierre del Sprint. |
+
+El equipo utilizará la velocidad de 26 puntos como referencia para establecer una carga de trabajo realista durante el Sprint 2.
+
+## 9. Evidencias
 
 ### Jira
 
@@ -127,9 +127,5 @@ Como aprendizaje, el equipo deberá mantener sincronizados el avance del código
 - [Repositorio del equipo](https://github.com/gpds-uv-equipo-3/gpds-equipo-3)
 - [PR #14 — Integración de la versión final de CATTOR](https://github.com/gpds-uv-equipo-3/gpds-equipo-3/pull/14)
 - [PR #16 — Registro del Sprint 1](https://github.com/gpds-uv-equipo-3/gpds-equipo-3/pull/16)
-
-### Evidencias pendientes de incorporación
-
-- Captura completa del Burndown oficial de Jira.
-- Evidencias de pruebas vinculadas a cada historia.
-- Resultado de la revisión y aceptación formal del Product Owner.
+- [Release v1.0](https://github.com/gpds-uv-equipo-3/gpds-equipo-3/releases/tag/v1.0)
+- [Retrospectiva del equipo](https://github.com/gpds-uv-equipo-3/gpds-equipo-3/blob/main/retrospectiva/equipo.md)
