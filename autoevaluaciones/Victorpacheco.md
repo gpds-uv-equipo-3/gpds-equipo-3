@@ -1,5 +1,5 @@
-**Nombre completo:** Víctor Arturo [Tus apellidos]  
-**Usuario de GitHub:** @ [Tu usuario]
+**Nombre completo:** Víctor Arturo Pacheco Ruiz 
+**Usuario de GitHub:** Victorpachecozk
 
 Evalúa tu propio desempeño considerando lo esperado: terminar tu parte a tiempo, dejar evidencia en Jira y GitHub y apoyar al equipo.
 
