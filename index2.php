@@ -185,3 +185,5 @@ $resultadoViajes = $conn->query($queryViajes);
 
 </body>
 </html>
+
+<!--REVISADO--verificar que un index.html enlace con el githubpages>
